@@ -305,3 +305,28 @@ it("removes old secrets when an authoritative revocation cannot be applied", asy
  await client.start();await client.refresh();expect(client.tenant('fcrww').ready).toBe(true);revoked=true;now=60000;await client.refresh();
  expect(client.status().ready).toBe(false);expect(()=>client.tenant('fcrww')).toThrow();expect(env.CLERK_SECRET_KEY).toBeUndefined();expect(invalidations).toBe(1);expect(messages.join()).not.toContain('private composition failure');client.close();
 });
+
+it("reschedules an early fractional timer without losing automatic refresh", async () => {
+  let now = 0, calls = 0;
+  let timer: (() => void) | undefined;
+  const client = createBootstrapClient({
+    url: "http://127.0.0.1:4000", applicationId: "club-api",
+    environment: "development", grant: "a".repeat(43), env: {},
+    now: () => now,
+    schedule: (fn: () => void) => { timer = fn; return () => {}; },
+    fetch: async () => { calls++; return { status: 200, json: async () => snapshot("r" + calls) }; },
+  });
+  await client.start();
+  await client.refresh();
+  now = 59999.5;
+  const early = timer!; timer = undefined; early();
+  await client.refresh();
+  expect(calls).toBe(1);
+  expect(timer).toBeDefined();
+  now = 60000;
+  timer!();
+  await client.refresh();
+  expect(calls).toBe(2);
+  expect(client.status().revision).toBe("r2");
+  client.close();
+});

@@ -397,7 +397,18 @@ function createBootstrapClient(options) {
   function refresh() {
     if (closed) return Promise.resolve();
     if (inflight) return inflight;
-    if (now() - last < interval) return Promise.resolve();
+    if (now() - last < interval) {
+      // Native timers can fire before a fractional performance.now deadline.
+      // Keep the refresh loop alive without bypassing its minimum interval.
+      if (started) {
+        cancel?.();
+        cancel = schedule(
+          () => void refresh(),
+          Math.max(1, Math.ceil(interval - (now() - last))),
+        );
+      }
+      return Promise.resolve();
+    }
     inflight = request().finally(() => {
       inflight = undefined;
       if (started && !closed) {

@@ -260,7 +260,7 @@ export async function createApp(input: VaultConfig): Promise<INestApplication> {
     @Post('application-runtime/:target/acknowledge') @HttpCode(200)
     acknowledge(@Req() req:ScopedRequest,@Param('application') application:string,@Param('target') target:string,@Body() body:unknown){this.target(application,target);return applicationRuntime.acknowledge(req.vaultScope,application,runtimeCaller(req),body);}
   }
-  @Module({ controllers: [VaultController,RuntimeAccessController], providers: [{ provide: 'STORE_LIFECYCLE', useValue: { onModuleDestroy: async () => { await audit.close(); await store.close(); } } }] })
+  @Module({ controllers: [RootController,VaultController,RuntimeAccessController], providers: [{ provide: 'STORE_LIFECYCLE', useValue: { onModuleDestroy: async () => { await audit.close(); await store.close(); } } }] })
   class VaultModule {}
   try {
     const app = await NestFactory.create(VaultModule, { logger: false, bodyParser: false, abortOnError: false });
@@ -297,3 +297,4 @@ export async function createApp(input: VaultConfig): Promise<INestApplication> {
     return app;
   } catch (e) { await store.close(); throw e; }
 }
+import { RootController } from './root.controller.js';

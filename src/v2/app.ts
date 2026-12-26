@@ -1,4 +1,5 @@
 import type { GrantService } from "./grants.js";
+import { RootController } from '../root.controller.js';
 import type { CatalogService } from "./catalog.js";
 import type { LinkService } from "./links.js";
 import type { SchemaService } from "./schema-store.js";
@@ -453,7 +454,7 @@ export async function createV2HttpApp(services: V2HttpServices) {
         : services.admin!.consents.revoke(identity, scope(q), input.revision);
     }
   }
-  @Module({ controllers: [V2Controller] })
+  @Module({ controllers: [RootController, V2Controller] })
   class V2Module {}
   const app = await NestFactory.create(V2Module, { logger: false });
   app.useGlobalFilters(new SafeErrors());
